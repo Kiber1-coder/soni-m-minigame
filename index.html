@@ -1,0 +1,1963 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Говорящие питомцы - Talking Pets</title>
+    <style>
+      /* ============================================
+           CSS VARIABLES & BASE STYLES
+           ============================================ */
+      :root {
+        --bg-primary: #fff8f0;
+        --bg-secondary: #ffe4d6;
+        --bg-card: #ffffff;
+        --accent: #ff8a65;
+        --accent-hover: #ff7043;
+        --text-primary: #4a4a4a;
+        --text-secondary: #8a8a8a;
+        --tom-color: #9e9e9e;
+        --tom-dark: #757575;
+        --ben-color: #a1887f;
+        --ben-dark: #6d4c41;
+        --stat-high: #81c784;
+        --stat-medium: #ffd54f;
+        --stat-low: #e57373;
+        --shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        --shadow-hover: 0 6px 25px rgba(0, 0, 0, 0.15);
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: var(--bg-primary);
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 20px;
+        overflow-x: hidden;
+      }
+
+      /* Анимированный фон */
+      body::before {
+        content: "";
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background:
+          radial-gradient(
+            circle at 20% 80%,
+            rgba(255, 138, 101, 0.1) 0%,
+            transparent 50%
+          ),
+          radial-gradient(
+            circle at 80% 20%,
+            rgba(129, 199, 132, 0.1) 0%,
+            transparent 50%
+          ),
+          radial-gradient(
+            circle at 40% 40%,
+            rgba(255, 213, 79, 0.08) 0%,
+            transparent 30%
+          );
+        pointer-events: none;
+        z-index: -1;
+      }
+
+      /* ============================================
+           GAME CONTAINER
+           ============================================ */
+      .game-container {
+        background: var(--bg-card);
+        border-radius: 30px;
+        box-shadow: var(--shadow);
+        padding: 25px;
+        width: 100%;
+        max-width: 420px;
+        position: relative;
+        overflow: hidden;
+      }
+
+      /* Заголовок */
+      .header {
+        text-align: center;
+        margin-bottom: 20px;
+      }
+
+      .title {
+        font-size: 1.8rem;
+        color: var(--text-primary);
+        font-weight: 700;
+        margin-bottom: 5px;
+      }
+
+      .subtitle {
+        color: var(--text-secondary);
+        font-size: 0.9rem;
+      }
+
+      /* ============================================
+           CHARACTER SWITCHER
+           ============================================ */
+      .character-switcher {
+        display: flex;
+        justify-content: center;
+        gap: 15px;
+        margin-bottom: 25px;
+      }
+
+      .switch-btn {
+        padding: 12px 25px;
+        border: 3px solid var(--bg-secondary);
+        background: var(--bg-card);
+        border-radius: 25px;
+        font-size: 1rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        color: var(--text-secondary);
+      }
+
+      .switch-btn:hover {
+        border-color: var(--accent);
+        transform: translateY(-2px);
+      }
+
+      .switch-btn.active {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: white;
+        box-shadow: 0 4px 15px rgba(255, 138, 101, 0.4);
+      }
+
+      .switch-btn .icon {
+        margin-right: 8px;
+      }
+
+      /* ============================================
+           CHARACTER VIEWPORT
+           ============================================ */
+      .character-viewport {
+        height: 280px;
+        background: linear-gradient(180deg, #e3f2fd 0%, #bbdefb 100%);
+        border-radius: 25px;
+        position: relative;
+        margin-bottom: 25px;
+        overflow: hidden;
+        display: flex;
+        justify-content: center;
+        align-items: flex-end;
+        padding-bottom: 20px;
+      }
+
+      /* Облака на фоне */
+      .cloud {
+        position: absolute;
+        background: white;
+        border-radius: 50px;
+        opacity: 0.8;
+        animation: float 6s ease-in-out infinite;
+      }
+
+      .cloud:nth-child(1) {
+        width: 60px;
+        height: 25px;
+        top: 20%;
+        left: 10%;
+        animation-delay: 0s;
+      }
+      .cloud:nth-child(2) {
+        width: 80px;
+        height: 30px;
+        top: 35%;
+        right: 15%;
+        animation-delay: 2s;
+      }
+      .cloud:nth-child(3) {
+        width: 50px;
+        height: 20px;
+        top: 55%;
+        left: 20%;
+        animation-delay: 4s;
+      }
+
+      @keyframes float {
+        0%,
+        100% {
+          transform: translateX(0);
+        }
+        50% {
+          transform: translateX(15px);
+        }
+      }
+
+      /* ============================================
+           TOM (GRAY CAT) - CSS ART
+           ============================================ */
+      .tom {
+        position: relative;
+        width: 140px;
+        height: 180px;
+        display: none;
+      }
+
+      .tom.visible {
+        display: block;
+        animation: bounce 2s ease-in-out infinite;
+      }
+
+      .tom.sad .body {
+        animation: shake 3s ease-in-out infinite;
+      }
+      .tom.sick .body {
+        filter: hue-rotate(-30deg) saturate(0.7);
+        animation: pulse 1s ease-in-out infinite;
+      }
+      .tom.perfect .body {
+        animation: celebrate 0.5s ease-in-out infinite;
+      }
+
+      @keyframes bounce {
+        0%,
+        100% {
+          transform: translateY(0);
+        }
+        50% {
+          transform: translateY(-8px);
+        }
+      }
+
+      @keyframes shake {
+        0%,
+        100% {
+          transform: rotate(0deg);
+        }
+        25% {
+          transform: rotate(-2deg);
+        }
+        75% {
+          transform: rotate(2deg);
+        }
+      }
+
+      @keyframes pulse {
+        0%,
+        100% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.02);
+        }
+      }
+
+      @keyframes celebrate {
+        0%,
+        100% {
+          transform: translateY(0) rotate(0deg);
+        }
+        25% {
+          transform: translateY(-15px) rotate(-5deg);
+        }
+        75% {
+          transform: translateY(-15px) rotate(5deg);
+        }
+      }
+
+      /* Тело кота */
+      .tom .body {
+        position: absolute;
+        bottom: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 100px;
+        height: 110px;
+        background: linear-gradient(145deg, #b0b0b0, var(--tom-color));
+        border-radius: 50px 50px 40px 40px;
+        box-shadow:
+          inset -10px -10px 20px rgba(0, 0, 0, 0.1),
+          0 10px 30px rgba(0, 0, 0, 0.2);
+        transition: all 0.3s ease;
+      }
+
+      /* Живот */
+      .tom .body::before {
+        content: "";
+        position: absolute;
+        bottom: 15px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 50px;
+        height: 60px;
+        background: #e0e0e0;
+        border-radius: 50%;
+      }
+
+      /* Голова */
+      .tom .head {
+        position: absolute;
+        top: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 110px;
+        height: 100px;
+        background: linear-gradient(145deg, #b0b0b0, var(--tom-color));
+        border-radius: 50% 50% 45% 45%;
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+        z-index: 2;
+      }
+
+      /* Уши */
+      .tom .ear {
+        position: absolute;
+        top: -15px;
+        width: 35px;
+        height: 45px;
+        background: var(--tom-color);
+        z-index: 1;
+      }
+
+      .tom .ear::before {
+        content: "";
+        position: absolute;
+        top: 8px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 20px;
+        height: 30px;
+        background: #ffcdd2;
+        border-radius: 50%;
+      }
+
+      .tom .ear.left {
+        left: 5px;
+        border-radius: 50% 50% 0 50%;
+        transform: rotate(-20deg);
+      }
+
+      .tom .ear.right {
+        right: 5px;
+        border-radius: 50% 50% 50% 0;
+        transform: rotate(20deg);
+      }
+
+      /* Глаза */
+      .tom .eyes {
+        position: absolute;
+        top: 30px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        gap: 25px;
+      }
+
+      .tom .eye {
+        width: 28px;
+        height: 32px;
+        background: white;
+        border-radius: 50%;
+        position: relative;
+        box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
+      }
+
+      .tom .eye::before {
+        content: "";
+        position: absolute;
+        top: 8px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 16px;
+        height: 18px;
+        background: #2e2e2e;
+        border-radius: 50%;
+      }
+
+      .tom .eye::after {
+        content: "";
+        position: absolute;
+        top: 10px;
+        left: 8px;
+        width: 6px;
+        height: 6px;
+        background: white;
+        border-radius: 50%;
+      }
+
+      /* Грустные глаза */
+      .tom.sad .eye::before {
+        height: 10px;
+        top: 12px;
+      }
+
+      /* Закрытые глаза (сон) */
+      .tom.sleeping .eye {
+        height: 4px;
+        border-radius: 0;
+        margin-top: 14px;
+      }
+
+      .tom.sleeping .eye::before,
+      .tom.sleeping .eye::after {
+        display: none;
+      }
+
+      /* Нос */
+      .tom .nose {
+        position: absolute;
+        top: 55px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 14px;
+        height: 10px;
+        background: #ffcdd2;
+        border-radius: 50% 50% 50% 50% / 30% 30% 70% 70%;
+      }
+
+      /* Рот */
+      .tom .mouth {
+        position: absolute;
+        top: 65px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 30px;
+        height: 15px;
+        border: 3px solid #5d4037;
+        border-top: none;
+        border-radius: 0 0 50% 50%;
+        background: transparent;
+      }
+
+      .tom .mouth::before,
+      .tom .mouth::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        width: 12px;
+        height: 8px;
+        background: #ffcdd2;
+        border-radius: 50%;
+      }
+
+      .tom .mouth::before {
+        left: -8px;
+      }
+      .tom .mouth::after {
+        right: -8px;
+      }
+
+      /* Грустный рот */
+      .tom.sad .mouth {
+        border: 3px solid #5d4037;
+        border-bottom: none;
+        border-radius: 50% 50% 0 0;
+        top: 70px;
+      }
+
+      /* Счастливый рот */
+      .tom.happy .mouth {
+        width: 35px;
+        height: 20px;
+        background: #5d4037;
+        border-radius: 0 0 50% 50%;
+      }
+
+      /* Усы */
+      .tom .whiskers {
+        position: absolute;
+        top: 58px;
+        width: 100%;
+      }
+
+      .tom .whisker {
+        position: absolute;
+        width: 30px;
+        height: 2px;
+        background: #757575;
+      }
+
+      .tom .whisker.left-1 {
+        left: -15px;
+        top: 0;
+        transform: rotate(-10deg);
+      }
+      .tom .whisker.left-2 {
+        left: -18px;
+        top: 8px;
+        transform: rotate(5deg);
+      }
+      .tom .whisker.right-1 {
+        right: -15px;
+        top: 0;
+        transform: rotate(10deg);
+      }
+      .tom .whisker.right-2 {
+        right: -18px;
+        top: 8px;
+        transform: rotate(-5deg);
+      }
+
+      /* Хвост */
+      .tom .tail {
+        position: absolute;
+        bottom: 10px;
+        right: 10px;
+        width: 60px;
+        height: 20px;
+        background: var(--tom-color);
+        border-radius: 20px;
+        transform-origin: left center;
+        animation: tailWag 1.5s ease-in-out infinite;
+        z-index: 0;
+      }
+
+      @keyframes tailWag {
+        0%,
+        100% {
+          transform: rotate(-15deg);
+        }
+        50% {
+          transform: rotate(15deg);
+        }
+      }
+
+      /* ============================================
+           BEN (BROWN DOG) - CSS ART
+           ============================================ */
+      .ben {
+        position: relative;
+        width: 150px;
+        height: 180px;
+        display: none;
+      }
+
+      .ben.visible {
+        display: block;
+        animation: bounce 2s ease-in-out infinite;
+      }
+
+      .ben.sad .body {
+        animation: shake 3s ease-in-out infinite;
+      }
+      .ben.sick .body {
+        filter: hue-rotate(-30deg) saturate(0.7);
+        animation: pulse 1s ease-in-out infinite;
+      }
+      .ben.perfect .body {
+        animation: celebrate 0.5s ease-in-out infinite;
+      }
+
+      /* Тело собаки */
+      .ben .body {
+        position: absolute;
+        bottom: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 110px;
+        height: 100px;
+        background: linear-gradient(145deg, #bcaaa4, var(--ben-color));
+        border-radius: 45px 45px 35px 35px;
+        box-shadow:
+          inset -10px -10px 20px rgba(0, 0, 0, 0.1),
+          0 10px 30px rgba(0, 0, 0, 0.2);
+        transition: all 0.3s ease;
+      }
+
+      /* Живот */
+      .ben .body::before {
+        content: "";
+        position: absolute;
+        bottom: 12px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 55px;
+        height: 55px;
+        background: #d7ccc8;
+        border-radius: 50%;
+      }
+
+      /* Голова */
+      .ben .head {
+        position: absolute;
+        top: -5px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 120px;
+        height: 95px;
+        background: linear-gradient(145deg, #bcaaa4, var(--ben-color));
+        border-radius: 50% 50% 45% 45%;
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+        z-index: 2;
+      }
+
+      /* Уши (висячие) */
+      .ben .ear {
+        position: absolute;
+        top: 5px;
+        width: 35px;
+        height: 55px;
+        background: var(--ben-dark);
+        z-index: 1;
+        border-radius: 50% 50% 50% 50%;
+      }
+
+      .ben .ear.left {
+        left: -5px;
+        transform: rotate(-15deg);
+        animation: earFlop 2s ease-in-out infinite;
+      }
+
+      .ben .ear.right {
+        right: -5px;
+        transform: rotate(15deg);
+        animation: earFlop 2s ease-in-out infinite 0.3s;
+      }
+
+      @keyframes earFlop {
+        0%,
+        100% {
+          transform: rotate(-15deg);
+        }
+        50% {
+          transform: rotate(-10deg);
+        }
+      }
+
+      /* Глаза */
+      .ben .eyes {
+        position: absolute;
+        top: 25px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        gap: 30px;
+      }
+
+      .ben .eye {
+        width: 26px;
+        height: 26px;
+        background: white;
+        border-radius: 50%;
+        position: relative;
+        box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
+      }
+
+      .ben .eye::before {
+        content: "";
+        position: absolute;
+        top: 6px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 14px;
+        height: 14px;
+        background: #3e2723;
+        border-radius: 50%;
+      }
+
+      .ben .eye::after {
+        content: "";
+        position: absolute;
+        top: 8px;
+        left: 6px;
+        width: 5px;
+        height: 5px;
+        background: white;
+        border-radius: 50%;
+      }
+
+      /* Грустные глаза */
+      .ben.sad .eye::before {
+        height: 8px;
+        top: 10px;
+      }
+
+      /* Закрытые глаза (сон) */
+      .ben.sleeping .eye {
+        height: 3px;
+        border-radius: 0;
+        margin-top: 11px;
+      }
+
+      .ben.sleeping .eye::before,
+      .ben.sleeping .eye::after {
+        display: none;
+      }
+
+      /* Морда */
+      .ben .muzzle {
+        position: absolute;
+        top: 50px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 60px;
+        height: 40px;
+        background: #efebe9;
+        border-radius: 30px 30px 25px 25px;
+      }
+
+      /* Нос */
+      .ben .nose {
+        position: absolute;
+        top: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 20px;
+        height: 16px;
+        background: #3e2723;
+        border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+      }
+
+      /* Рот */
+      .ben .mouth {
+        position: absolute;
+        bottom: 5px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 25px;
+        height: 12px;
+        border: 3px solid #5d4037;
+        border-top: none;
+        border-radius: 0 0 50% 50%;
+        background: transparent;
+      }
+
+      /* Язык */
+      .ben .tongue {
+        position: absolute;
+        bottom: -8px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 14px;
+        height: 20px;
+        background: #ff8a80;
+        border-radius: 0 0 50% 50%;
+        opacity: 0;
+        transition: opacity 0.3s;
+      }
+
+      .ben.happy .tongue {
+        opacity: 1;
+      }
+
+      /* Грустный рот */
+      .ben.sad .mouth {
+        border: 3px solid #5d4037;
+        border-bottom: none;
+        border-radius: 50% 50% 0 0;
+      }
+
+      /* Лапы */
+      .ben .paws {
+        position: absolute;
+        bottom: -5px;
+        width: 100%;
+      }
+
+      .ben .paw {
+        position: absolute;
+        width: 30px;
+        height: 20px;
+        background: var(--ben-color);
+        border-radius: 15px 15px 10px 10px;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+      }
+
+      .ben .paw.left {
+        left: 15px;
+      }
+      .ben .paw.right {
+        right: 15px;
+      }
+
+      /* ============================================
+           STATS DISPLAY
+           ============================================ */
+      .stats-container {
+        display: grid;
+        gap: 12px;
+        margin-bottom: 25px;
+      }
+
+      .stat-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .stat-icon {
+        font-size: 1.4rem;
+        width: 35px;
+        text-align: center;
+      }
+
+      .stat-bar-container {
+        flex: 1;
+        height: 24px;
+        background: var(--bg-secondary);
+        border-radius: 12px;
+        overflow: hidden;
+        position: relative;
+      }
+
+      .stat-bar {
+        height: 100%;
+        border-radius: 12px;
+        transition:
+          width 0.5s ease,
+          background-color 0.3s ease;
+        position: relative;
+      }
+
+      .stat-bar::after {
+        content: "";
+        position: absolute;
+        top: 3px;
+        left: 8px;
+        right: 8px;
+        height: 6px;
+        background: rgba(255, 255, 255, 0.3);
+        border-radius: 3px;
+      }
+
+      .stat-bar.high {
+        background: linear-gradient(90deg, #66bb6a, var(--stat-high));
+      }
+      .stat-bar.medium {
+        background: linear-gradient(90deg, #ffc107, var(--stat-medium));
+      }
+      .stat-bar.low {
+        background: linear-gradient(90deg, #ef5350, var(--stat-low));
+      }
+
+      .stat-value {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: var(--text-secondary);
+        width: 40px;
+        text-align: right;
+      }
+
+      /* ============================================
+           MOOD INDICATOR
+           ============================================ */
+      .mood-indicator {
+        text-align: center;
+        padding: 15px;
+        background: var(--bg-secondary);
+        border-radius: 15px;
+        margin-bottom: 20px;
+      }
+
+      .mood-emoji {
+        font-size: 2.5rem;
+        margin-bottom: 5px;
+        animation: moodBounce 1s ease-in-out infinite;
+      }
+
+      @keyframes moodBounce {
+        0%,
+        100% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.1);
+        }
+      }
+
+      .mood-text {
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: var(--text-primary);
+      }
+
+      /* ============================================
+           ACTION BUTTONS
+           ============================================ */
+      .actions-container {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+      }
+
+      .action-btn {
+        padding: 18px 15px;
+        border: none;
+        border-radius: 18px;
+        font-size: 1rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        color: white;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+      }
+
+      .action-btn:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+      }
+
+      .action-btn:active {
+        transform: scale(0.95);
+      }
+
+      .action-btn .icon {
+        font-size: 1.8rem;
+      }
+
+      .action-btn.feed {
+        background: linear-gradient(135deg, #ff8a65, #ff7043);
+      }
+      .action-btn.play {
+        background: linear-gradient(135deg, #42a5f5, #1e88e5);
+      }
+      .action-btn.sleep {
+        background: linear-gradient(135deg, #7e57c2, #5e35b1);
+      }
+      .action-btn.wash {
+        background: linear-gradient(135deg, #26a69a, #00897b);
+      }
+
+      .action-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        transform: none;
+      }
+
+      /* ============================================
+           ACTION FEEDBACK ANIMATION
+           ============================================ */
+      .action-feedback {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 3rem;
+        opacity: 0;
+        pointer-events: none;
+        z-index: 10;
+      }
+
+      .action-feedback.show {
+        animation: feedbackPop 0.8s ease-out forwards;
+      }
+
+      @keyframes feedbackPop {
+        0% {
+          opacity: 0;
+          transform: translate(-50%, -50%) scale(0.5);
+        }
+        30% {
+          opacity: 1;
+          transform: translate(-50%, -50%) scale(1.2);
+        }
+        100% {
+          opacity: 0;
+          transform: translate(-50%, -80%) scale(1);
+        }
+      }
+
+      /* ============================================
+           LEVEL & XP SYSTEM
+           ============================================ */
+      .level-container {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 15px;
+        padding: 12px 20px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 15px;
+        margin-bottom: 20px;
+        color: white;
+      }
+
+      .level-badge {
+        width: 50px;
+        height: 50px;
+        background: linear-gradient(135deg, #ffd700, #ffa500);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.4rem;
+        font-weight: 800;
+        box-shadow: 0 4px 15px rgba(255, 215, 0, 0.5);
+        position: relative;
+      }
+
+      .level-badge::after {
+        content: "★";
+        position: absolute;
+        top: -5px;
+        right: -5px;
+        font-size: 0.8rem;
+        color: #ffd700;
+        text-shadow: 0 0 5px rgba(255, 215, 0, 0.8);
+      }
+
+      .xp-info {
+        flex: 1;
+      }
+
+      .xp-label {
+        font-size: 0.8rem;
+        opacity: 0.9;
+        margin-bottom: 4px;
+      }
+
+      .xp-bar-container {
+        height: 10px;
+        background: rgba(255, 255, 255, 0.3);
+        border-radius: 5px;
+        overflow: hidden;
+      }
+
+      .xp-bar {
+        height: 100%;
+        background: linear-gradient(90deg, #ffd700, #ffa500);
+        border-radius: 5px;
+        transition: width 0.5s ease;
+      }
+
+      .xp-text {
+        font-size: 0.75rem;
+        opacity: 0.9;
+        margin-top: 4px;
+      }
+
+      /* ============================================
+           ACHIEVEMENTS
+           ============================================ */
+      .achievements-btn {
+        position: absolute;
+        top: 15px;
+        right: 15px;
+        width: 40px;
+        height: 40px;
+        border: none;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #ffd700, #ffa500);
+        color: white;
+        font-size: 1.2rem;
+        cursor: pointer;
+        box-shadow: 0 4px 15px rgba(255, 215, 0, 0.4);
+        transition: all 0.3s ease;
+        z-index: 20;
+      }
+
+      .achievements-btn:hover {
+        transform: scale(1.1);
+      }
+
+      .achievements-btn.has-new::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        right: 0;
+        width: 12px;
+        height: 12px;
+        background: #e57373;
+        border-radius: 50%;
+        border: 2px solid white;
+      }
+
+      .achievements-modal {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.7);
+        display: none;
+        justify-content: center;
+        align-items: center;
+        z-index: 100;
+        padding: 20px;
+      }
+
+      .achievements-modal.show {
+        display: flex;
+        animation: fadeIn 0.3s ease;
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+
+      .achievements-content {
+        background: white;
+        border-radius: 25px;
+        padding: 25px;
+        max-width: 380px;
+        width: 100%;
+        max-height: 80vh;
+        overflow-y: auto;
+        animation: slideUp 0.3s ease;
+      }
+
+      @keyframes slideUp {
+        from {
+          transform: translateY(30px);
+          opacity: 0;
+        }
+        to {
+          transform: translateY(0);
+          opacity: 1;
+        }
+      }
+
+      .achievements-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+      }
+
+      .achievements-title {
+        font-size: 1.4rem;
+        font-weight: 700;
+        color: var(--text-primary);
+      }
+
+      .close-btn {
+        width: 35px;
+        height: 35px;
+        border: none;
+        border-radius: 50%;
+        background: var(--bg-secondary);
+        font-size: 1.2rem;
+        cursor: pointer;
+        transition: all 0.2s;
+      }
+
+      .close-btn:hover {
+        background: var(--accent);
+        color: white;
+      }
+
+      .achievement {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        padding: 12px;
+        background: var(--bg-secondary);
+        border-radius: 15px;
+        margin-bottom: 10px;
+        opacity: 0.5;
+        transition: all 0.3s ease;
+      }
+
+      .achievement.unlocked {
+        opacity: 1;
+        background: linear-gradient(135deg, #e8f5e9, #c8e6c9);
+        border: 2px solid #81c784;
+      }
+
+      .achievement-icon {
+        font-size: 2rem;
+        width: 50px;
+        height: 50px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: white;
+        border-radius: 50%;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      }
+
+      .achievement.info .achievement-icon {
+        background: #e3f2fd;
+      }
+
+      .achievement-text h4 {
+        font-size: 0.95rem;
+        color: var(--text-primary);
+        margin-bottom: 3px;
+      }
+
+      .achievement-text p {
+        font-size: 0.8rem;
+        color: var(--text-secondary);
+      }
+
+      .achievement-check {
+        margin-left: auto;
+        font-size: 1.5rem;
+        opacity: 0;
+      }
+
+      .achievement.unlocked .achievement-check {
+        opacity: 1;
+      }
+
+      /* ============================================
+           NOTIFICATION
+           ============================================ */
+      .notification {
+        position: fixed;
+        top: 20px;
+        left: 50%;
+        transform: translateX(-50%) translateY(-100px);
+        background: white;
+        padding: 15px 25px;
+        border-radius: 15px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        z-index: 200;
+        transition: transform 0.5s ease;
+      }
+
+      .notification.show {
+        transform: translateX(-50%) translateY(0);
+      }
+
+      .notification-icon {
+        font-size: 2rem;
+      }
+
+      .notification-text h4 {
+        color: var(--text-primary);
+        font-size: 1rem;
+        margin-bottom: 2px;
+      }
+
+      .notification-text p {
+        color: var(--text-secondary);
+        font-size: 0.85rem;
+      }
+
+      /* ============================================
+           RESPONSIVE
+           ============================================ */
+      @media (max-width: 480px) {
+        .game-container {
+          padding: 20px;
+          border-radius: 25px;
+        }
+
+        .character-viewport {
+          height: 240px;
+        }
+
+        .tom,
+        .ben {
+          transform: scale(0.85);
+        }
+
+        .title {
+          font-size: 1.5rem;
+        }
+
+        .action-btn {
+          padding: 15px 12px;
+          font-size: 0.9rem;
+        }
+
+        .action-btn .icon {
+          font-size: 1.5rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="game-container">
+      <!-- Кнопка достижений -->
+      <button class="achievements-btn" id="achievementsBtn" title="Достижения">
+        🏆
+      </button>
+
+      <!-- Заголовок -->
+      <div class="header">
+        <h1 class="title">🐱 Говорящие питомцы 🐕</h1>
+        <p class="subtitle">Заботься о своём друге!</p>
+      </div>
+
+      <!-- Переключатель персонажей -->
+      <div class="character-switcher">
+        <button class="switch-btn active" data-pet="tom">
+          <span class="icon">🐱</span>Том
+        </button>
+        <button class="switch-btn" data-pet="ben">
+          <span class="icon">🐕</span>Бен
+        </button>
+      </div>
+
+      <!-- Система уровней и опыта -->
+      <div class="level-container">
+        <div class="level-badge" id="levelBadge">1</div>
+        <div class="xp-info">
+          <div class="xp-label">Опыт</div>
+          <div class="xp-bar-container">
+            <div class="xp-bar" id="xpBar" style="width: 0%"></div>
+          </div>
+          <div class="xp-text" id="xpText">0 / 100 XP</div>
+        </div>
+      </div>
+
+      <!-- Область отображения персонажа -->
+      <div class="character-viewport">
+        <!-- Облака -->
+        <div class="cloud"></div>
+        <div class="cloud"></div>
+        <div class="cloud"></div>
+
+        <!-- Том (серый кот) -->
+        <div class="tom visible" id="tom">
+          <div class="head">
+            <div class="ear left"></div>
+            <div class="ear right"></div>
+            <div class="eyes">
+              <div class="eye"></div>
+              <div class="eye"></div>
+            </div>
+            <div class="nose"></div>
+            <div class="mouth"></div>
+            <div class="whiskers">
+              <div class="whisker left-1"></div>
+              <div class="whisker left-2"></div>
+              <div class="whisker right-1"></div>
+              <div class="whisker right-2"></div>
+            </div>
+          </div>
+          <div class="body"></div>
+          <div class="tail"></div>
+        </div>
+
+        <!-- Бен (коричневая собака) -->
+        <div class="ben" id="ben">
+          <div class="head">
+            <div class="ear left"></div>
+            <div class="ear right"></div>
+            <div class="eyes">
+              <div class="eye"></div>
+              <div class="eye"></div>
+            </div>
+            <div class="muzzle">
+              <div class="nose"></div>
+              <div class="mouth">
+                <div class="tongue"></div>
+              </div>
+            </div>
+          </div>
+          <div class="body">
+            <div class="paws">
+              <div class="paw left"></div>
+              <div class="paw right"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Отклик действия -->
+        <div class="action-feedback" id="actionFeedback"></div>
+      </div>
+
+      <!-- Индикатор настроения -->
+      <div class="mood-indicator">
+        <div class="mood-emoji" id="moodEmoji">😊</div>
+        <div class="mood-text" id="moodText">Том счастлив!</div>
+      </div>
+
+      <!-- Полоски статистики -->
+      <div class="stats-container">
+        <div class="stat-row">
+          <span class="stat-icon">🍖</span>
+          <div class="stat-bar-container">
+            <div class="stat-bar high" id="hungerBar" style="width: 100%"></div>
+          </div>
+          <span class="stat-value" id="hungerValue">100</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-icon">😄</span>
+          <div class="stat-bar-container">
+            <div class="stat-bar high" id="funBar" style="width: 100%"></div>
+          </div>
+          <span class="stat-value" id="funValue">100</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-icon">⚡</span>
+          <div class="stat-bar-container">
+            <div class="stat-bar high" id="energyBar" style="width: 100%"></div>
+          </div>
+          <span class="stat-value" id="energyValue">100</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-icon">🧼</span>
+          <div class="stat-bar-container">
+            <div
+              class="stat-bar high"
+              id="hygieneBar"
+              style="width: 100%"
+            ></div>
+          </div>
+          <span class="stat-value" id="hygieneValue">100</span>
+        </div>
+      </div>
+
+      <!-- Кнопки действий -->
+      <div class="actions-container">
+        <button class="action-btn feed" data-action="feed">
+          <span class="icon">🍖</span>
+          Покормить
+        </button>
+        <button class="action-btn play" data-action="play">
+          <span class="icon">🎾</span>
+          Поиграть
+        </button>
+        <button class="action-btn sleep" data-action="sleep">
+          <span class="icon">😴</span>
+          Спать
+        </button>
+        <button class="action-btn wash" data-action="wash">
+          <span class="icon">🚿</span>
+          Помыть
+        </button>
+      </div>
+    </div>
+
+    <!-- Модальное окно достижений -->
+    <div class="achievements-modal" id="achievementsModal">
+      <div class="achievements-content">
+        <div class="achievements-header">
+          <h2 class="achievements-title">🏆 Достижения</h2>
+          <button class="close-btn" id="closeAchievements">✕</button>
+        </div>
+        <div id="achievementsList"></div>
+      </div>
+    </div>
+
+    <!-- Уведомление -->
+    <div class="notification" id="notification">
+      <div class="notification-icon" id="notificationIcon">🎉</div>
+      <div class="notification-text">
+        <h4 id="notificationTitle">Новое достижение!</h4>
+        <p id="notificationDesc">Описание</p>
+      </div>
+    </div>
+
+    <script>
+      // ============================================
+      // КОНФИГУРАЦИЯ ИГРЫ
+      // ============================================
+      const CONFIG = {
+        STAT_DECREASE_INTERVAL: 3000,
+        STAT_DECREASE: {
+          hunger: 2,
+          fun: 1.5,
+          energy: 1,
+          hygiene: 1,
+        },
+        ACTIONS: {
+          feed: {
+            hunger: 30,
+            fun: 5,
+            energy: -5,
+            hygiene: -10,
+            emoji: "🍖",
+            text: "Ням-ням!",
+          },
+          play: {
+            hunger: -10,
+            fun: 30,
+            energy: -15,
+            hygiene: -5,
+            emoji: "🎾",
+            text: "Весёленько!",
+          },
+          sleep: {
+            hunger: 15,
+            fun: 0,
+            energy: 40,
+            hygiene: 0,
+            emoji: "😴",
+            text: "Хрусь!",
+          },
+          wash: {
+            hunger: 0,
+            fun: 5,
+            energy: -5,
+            hygiene: 35,
+            emoji: "✨",
+            text: "Сверкает!",
+          },
+        },
+        THRESHOLDS: { perfect: 100, happy: 70, sad: 40, sick: 0 },
+      };
+
+      // ============================================
+      // СПИСОК ДОСТИЖЕНИЙ
+      // ============================================
+      const ACHIEVEMENTS = [
+        {
+          id: "first_action",
+          name: "Первое действие",
+          desc: "Выполни любое действие",
+          icon: "👆",
+          xp: 10,
+        },
+        {
+          id: "feed_10",
+          name: "Гурман",
+          desc: "Покорми питомца 10 раз",
+          icon: "🍖",
+          xp: 50,
+        },
+        {
+          id: "play_10",
+          name: "Друг",
+          desc: "Поиграй с питомцем 10 раз",
+          icon: "🎾",
+          xp: 50,
+        },
+        {
+          id: "wash_10",
+          name: "Чистюля",
+          desc: "Помой питомца 10 раз",
+          icon: "🚿",
+          xp: 50,
+        },
+        {
+          id: "sleep_10",
+          name: "Соня",
+          desc: "Уложи питомца спать 10 раз",
+          icon: "😴",
+          xp: 50,
+        },
+        {
+          id: "level_5",
+          name: "Растущий",
+          desc: "Достигни 5 уровня",
+          icon: "⭐",
+          xp: 100,
+        },
+        {
+          id: "level_10",
+          name: "Опытный",
+          desc: "Достигни 10 уровня",
+          icon: "🌟",
+          xp: 200,
+        },
+        {
+          id: "perfect_pet",
+          name: "Идеальный питомец",
+          desc: "Доведи все статы до 100",
+          icon: "💯",
+          xp: 75,
+        },
+        {
+          id: "survive_1day",
+          name: "Выживший",
+          desc: "Проживи 1 день",
+          icon: "📅",
+          xp: 100,
+        },
+        {
+          id: "all_actions",
+          name: "Мастер",
+          desc: "Выполни все действия по 5 раз",
+          icon: "🏅",
+          xp: 150,
+        },
+      ];
+
+      // ============================================
+      // КЛАСС ПИТОМЦА
+      // ============================================
+      class Pet {
+        constructor(name) {
+          this.name = name;
+          this.stats = { hunger: 100, fun: 100, energy: 100, hygiene: 100 };
+          this.currentState = "neutral";
+          this.isSleeping = false;
+          this.actionCounts = { feed: 0, play: 0, wash: 0, sleep: 0 };
+        }
+
+        decreaseStats() {
+          if (this.isSleeping) {
+            this.stats.energy = Math.min(100, this.stats.energy + 5);
+            this.stats.hunger = Math.max(0, this.stats.hunger - 3);
+            this.stats.fun = Math.max(0, this.stats.fun - 0.5);
+            this.stats.hygiene = Math.max(0, this.stats.hygiene - 0.5);
+          } else {
+            for (const stat in CONFIG.STAT_DECREASE) {
+              this.stats[stat] = Math.max(
+                0,
+                this.stats[stat] - CONFIG.STAT_DECREASE[stat],
+              );
+            }
+          }
+        }
+
+        performAction(actionName) {
+          const action = CONFIG.ACTIONS[actionName];
+          if (!action) return null;
+          for (const stat in action) {
+            if (stat !== "emoji" && stat !== "text") {
+              this.stats[stat] = Math.max(
+                0,
+                Math.min(100, this.stats[stat] + action[stat]),
+              );
+            }
+          }
+          if (this.actionCounts[actionName] !== undefined) {
+            this.actionCounts[actionName]++;
+          }
+          return { emoji: action.emoji, text: action.text };
+        }
+
+        hasPerfectStats() {
+          return Object.values(this.stats).every((s) => s >= 100);
+        }
+
+        getState() {
+          const stats = Object.values(this.stats);
+          const minStat = Math.min(...stats);
+          const maxStat = Math.max(...stats);
+          if (minStat === 0) return "sick";
+          if (maxStat === 100 && minStat >= 70) return "perfect";
+          if (minStat < CONFIG.THRESHOLDS.sad) return "sad";
+          if (this.isSleeping) return "sleeping";
+          if (stats.every((s) => s > CONFIG.THRESHOLDS.happy)) return "happy";
+          return "neutral";
+        }
+
+        getMoodInfo() {
+          const state = this.getState();
+          const moods = {
+            perfect: { emoji: "🎉", text: this.name + " ликует!" },
+            happy: { emoji: "😊", text: this.name + " счастлив!" },
+            neutral: { emoji: "😐", text: this.name + " в порядке" },
+            sad: { emoji: "😢", text: this.name + " грустит..." },
+            sick: { emoji: "🤒", text: this.name + " заболел!" },
+            sleeping: { emoji: "😴", text: this.name + " спит..." },
+          };
+          return moods[state] || moods.neutral;
+        }
+
+        toggleSleep() {
+          this.isSleeping = !this.isSleeping;
+          return this.isSleeping;
+        }
+      }
+
+      // ============================================
+      // КЛАСС ИГРЫ
+      // ============================================
+      class Game {
+        constructor() {
+          this.pets = { tom: new Pet("Том"), ben: new Pet("Бен") };
+          this.currentPet = "tom";
+          this.xp = 0;
+          this.level = 1;
+          this.xpToNextLevel = 100;
+          this.totalXpEarned = 0;
+          this.gameTime = 0;
+          this.unlockedAchievements = new Set();
+          this.hasNewAchievement = false;
+          this.gameLoop = null;
+          this.init();
+        }
+
+        init() {
+          this.bindEvents();
+          this.renderAchievements();
+          this.updateLevelUI();
+          this.startGameLoop();
+          this.updateUI();
+        }
+
+        bindEvents() {
+          document.querySelectorAll(".switch-btn").forEach((btn) => {
+            btn.addEventListener("click", (e) =>
+              this.switchPet(e.currentTarget.dataset.pet),
+            );
+          });
+          document.querySelectorAll(".action-btn").forEach((btn) => {
+            btn.addEventListener("click", (e) =>
+              this.performAction(e.currentTarget.dataset.action),
+            );
+          });
+          document
+            .getElementById("achievementsBtn")
+            .addEventListener("click", () => this.showAchievements());
+          document
+            .getElementById("closeAchievements")
+            .addEventListener("click", () => {
+              document
+                .getElementById("achievementsModal")
+                .classList.remove("show");
+            });
+          document
+            .getElementById("achievementsModal")
+            .addEventListener("click", (e) => {
+              if (e.target.id === "achievementsModal") {
+                document
+                  .getElementById("achievementsModal")
+                  .classList.remove("show");
+              }
+            });
+        }
+
+        calculateXpForLevel(level) {
+          return Math.floor(100 * Math.pow(1.5, level - 1));
+        }
+
+        addXp(amount) {
+          this.xp += amount;
+          this.totalXpEarned += amount;
+          while (this.xp >= this.xpToNextLevel) {
+            this.xp -= this.xpToNextLevel;
+            this.level++;
+            this.xpToNextLevel = this.calculateXpForLevel(this.level);
+            this.showNotification(
+              "⭐",
+              "Новый уровень!",
+              "Теперь ты " + this.level + " уровня!",
+            );
+            this.checkLevelAchievements();
+          }
+          this.updateLevelUI();
+        }
+
+        updateLevelUI() {
+          document.getElementById("levelBadge").textContent = this.level;
+          const xpPercent = (this.xp / this.xpToNextLevel) * 100;
+          document.getElementById("xpBar").style.width = xpPercent + "%";
+          document.getElementById("xpText").textContent =
+            this.xp + " / " + this.xpToNextLevel + " XP";
+        }
+
+        checkLevelAchievements() {
+          if (this.level >= 5 && !this.unlockedAchievements.has("level_5"))
+            this.unlockAchievement("level_5");
+          if (this.level >= 10 && !this.unlockedAchievements.has("level_10"))
+            this.unlockAchievement("level_10");
+        }
+
+        unlockAchievement(achievementId) {
+          if (this.unlockedAchievements.has(achievementId)) return;
+          const achievement = ACHIEVEMENTS.find((a) => a.id === achievementId);
+          if (!achievement) return;
+          this.unlockedAchievements.add(achievementId);
+          this.addXp(achievement.xp);
+          this.hasNewAchievement = true;
+          document.getElementById("achievementsBtn").classList.add("has-new");
+          this.showNotification(
+            achievement.icon,
+            "Новое достижение!",
+            achievement.name,
+          );
+          this.renderAchievements();
+        }
+
+        showNotification(icon, title, desc) {
+          const notification = document.getElementById("notification");
+          document.getElementById("notificationIcon").textContent = icon;
+          document.getElementById("notificationTitle").textContent = title;
+          document.getElementById("notificationDesc").textContent = desc;
+          notification.classList.add("show");
+          setTimeout(() => notification.classList.remove("show"), 3000);
+        }
+
+        showAchievements() {
+          document.getElementById("achievementsModal").classList.add("show");
+          document
+            .getElementById("achievementsBtn")
+            .classList.remove("has-new");
+          this.hasNewAchievement = false;
+        }
+
+        renderAchievements() {
+          const list = document.getElementById("achievementsList");
+          list.innerHTML = ACHIEVEMENTS.map(
+            (a) =>
+              '<div class="achievement ' +
+              (this.unlockedAchievements.has(a.id) ? "unlocked" : "") +
+              '">' +
+              '<div class="achievement-icon">' +
+              a.icon +
+              "</div>" +
+              '<div class="achievement-text"><h4>' +
+              a.name +
+              "</h4><p>" +
+              a.desc +
+              "</p></div>" +
+              '<div class="achievement-check">✓</div>' +
+              "</div>",
+          ).join("");
+        }
+
+        checkActionAchievements(action) {
+          const pet = this.pets[this.currentPet];
+          const count = pet.actionCounts[action];
+          if (!this.unlockedAchievements.has("first_action"))
+            this.unlockAchievement("first_action");
+          if (
+            action === "feed" &&
+            count >= 10 &&
+            !this.unlockedAchievements.has("feed_10")
+          )
+            this.unlockAchievement("feed_10");
+          if (
+            action === "play" &&
+            count >= 10 &&
+            !this.unlockedAchievements.has("play_10")
+          )
+            this.unlockAchievement("play_10");
+          if (
+            action === "wash" &&
+            count >= 10 &&
+            !this.unlockedAchievements.has("wash_10")
+          )
+            this.unlockAchievement("wash_10");
+          if (
+            action === "sleep" &&
+            count >= 10 &&
+            !this.unlockedAchievements.has("sleep_10")
+          )
+            this.unlockAchievement("sleep_10");
+          const counts = Object.values(pet.actionCounts);
+          if (
+            counts.every((c) => c >= 5) &&
+            !this.unlockedAchievements.has("all_actions")
+          )
+            this.unlockAchievement("all_actions");
+        }
+
+        checkPerfectAchievement() {
+          const pet = this.pets[this.currentPet];
+          if (
+            pet.hasPerfectStats() &&
+            !this.unlockedAchievements.has("perfect_pet")
+          ) {
+            this.unlockAchievement("perfect_pet");
+          }
+        }
+
+        checkSurviveAchievement() {
+          if (
+            this.gameTime >= 480 &&
+            !this.unlockedAchievements.has("survive_1day")
+          ) {
+            this.unlockAchievement("survive_1day");
+          }
+        }
+
+        switchPet(petName) {
+          if (petName === this.currentPet) return;
+          this.currentPet = petName;
+          document.querySelectorAll(".switch-btn").forEach((btn) => {
+            btn.classList.toggle("active", btn.dataset.pet === petName);
+          });
+          document
+            .getElementById("tom")
+            .classList.toggle("visible", petName === "tom");
+          document
+            .getElementById("ben")
+            .classList.toggle("visible", petName === "ben");
+          this.checkPerfectAchievement();
+          this.updateUI();
+        }
+
+        performAction(action) {
+          const pet = this.pets[this.currentPet];
+          if (action === "sleep") {
+            pet.toggleSleep();
+            this.showActionFeedback(
+              pet.isSleeping ? "😴" : "☀️",
+              pet.isSleeping ? "Спокойной ночи!" : "Доброе утро!",
+            );
+            this.checkActionAchievements("sleep");
+          } else {
+            const result = pet.performAction(action);
+            if (result) {
+              this.showActionFeedback(result.emoji, result.text);
+              this.addXp(5);
+              this.checkActionAchievements(action);
+              this.checkPerfectAchievement();
+            }
+          }
+          this.updateUI();
+        }
+
+        showActionFeedback(emoji, text) {
+          const feedback = document.getElementById("actionFeedback");
+          feedback.textContent = emoji;
+          feedback.classList.remove("show");
+          void feedback.offsetWidth;
+          feedback.classList.add("show");
+        }
+
+        startGameLoop() {
+          this.gameLoop = setInterval(() => {
+            this.gameTime++;
+            this.pets[this.currentPet].decreaseStats();
+            this.checkPerfectAchievement();
+            this.checkSurviveAchievement();
+            this.updateUI();
+          }, CONFIG.STAT_DECREASE_INTERVAL);
+        }
+
+        updateUI() {
+          const pet = this.pets[this.currentPet];
+          const state = pet.getState();
+          this.updateStatBar("hunger", pet.stats.hunger);
+          this.updateStatBar("fun", pet.stats.fun);
+          this.updateStatBar("energy", pet.stats.energy);
+          this.updateStatBar("hygiene", pet.stats.hygiene);
+          const moodInfo = pet.getMoodInfo();
+          document.getElementById("moodEmoji").textContent = moodInfo.emoji;
+          document.getElementById("moodText").textContent = moodInfo.text;
+          this.updateCharacterState(state);
+        }
+
+        updateStatBar(statName, value) {
+          const bar = document.getElementById(statName + "Bar");
+          const valueEl = document.getElementById(statName + "Value");
+          bar.style.width = value + "%";
+          valueEl.textContent = Math.round(value);
+          bar.classList.remove("high", "medium", "low");
+          if (value >= CONFIG.THRESHOLDS.happy) bar.classList.add("high");
+          else if (value >= CONFIG.THRESHOLDS.sad) bar.classList.add("medium");
+          else bar.classList.add("low");
+        }
+
+        updateCharacterState(state) {
+          const tomEl = document.getElementById("tom");
+          const benEl = document.getElementById("ben");
+          ["happy", "sad", "sick", "perfect", "sleeping"].forEach((s) => {
+            tomEl.classList.remove(s);
+            benEl.classList.remove(s);
+          });
+          if (state !== "neutral") {
+            if (this.currentPet === "tom") tomEl.classList.add(state);
+            else benEl.classList.add(state);
+          }
+        }
+      }
+
+      // ============================================
+      // ЗАПУСК ИГРЫ
+      // ============================================
+      document.addEventListener("DOMContentLoaded", () => {
+        window.game = new Game();
+      });
+    </script>
+  </body>
+</html>
